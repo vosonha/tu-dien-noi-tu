@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Từ điển nối từ</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* 1. Thay vì fix cứng màu, Pro Coder dùng CSS Variables */
+    :root {
+      --bg-body: #f8fafc;
+      --bg-surface: #ffffff;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --brand-color: #2563eb;
+      --brand-hover: #1d4ed8;
+      --border-color: #e2e8f0;
+      --ring-color: rgba(37, 99, 235, 0.2);
+      --error-bg: #fef2f2;
+      --error-text: #b91c1c;
+      --error-border: #fca5a5;
+      
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+      --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+      
+      --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* 2. Reset chuẩn */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-body);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* 3. Layout Card tinh tế */
+    .app-container {
+      background-color: var(--bg-surface);
+      width: 100%;
+      max-width: 768px;
+      padding: 40px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-md);
+    }
+
+    .app-header {
+      margin-bottom: 32px;
+    }
+
+    .app-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
+    }
+
+    .app-subtitle {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    /* 4. Input & Button Form Group */
+    .search-group {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+
+    .search-input {
+      flex: 1;
+      padding: 10px 16px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      color: var(--text-primary);
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      transition: all var(--transition-fast);
+    }
+
+    .search-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    /* Focus ring chuẩn UI/UX hiện đại */
+    .search-input:focus {
+      outline: none;
+      border-color: var(--brand-color);
+      box-shadow: 0 0 0 3px var(--ring-color);
+    }
+
+    .btn-primary {
+      background-color: var(--text-primary); /* Đen nhám sang trọng */
+      color: #fff;
+      border: none;
+      padding: 10px 24px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      font-family: inherit;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: background-color var(--transition-fast);
+    }
+
+    .btn-primary:hover {
+      background-color: #334155;
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+    }
+
+    /* 5. Khu vực hiển thị kết quả */
+    .results-section {
+      min-height: 100px;
+    }
+
+    .results-meta {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 12px;
+    }
+
+    .results-count {
+      background-color: var(--bg-body);
+      color: var(--text-primary);
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border: 1px solid var(--border-color);
+    }
+
+    /* Grid layout cho danh sách từ */
+    .word-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 10px;
+    }
+
+    /* UI kiểu tag/chip tối giản */
+    .word-chip {
+      background-color: var(--bg-body);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: all var(--transition-fast);
+      cursor: default;
+      /* Hiệu ứng fade in nhẹ nhàng */
+      animation: fadeIn 0.3s ease-out forwards;
+    }
+
+    .word-chip:hover {
+      border-color: var(--text-muted);
+      color: var(--text-primary);
+      background-color: var(--bg-surface);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Xử lý lỗi tinh tế */
+    .alert-error {
+      background-color: var(--error-bg);
+      border: 1px solid var(--error-border);
+      color: var(--error-text);
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 6. Footer gọn gàng */
+    .app-footer {
+      margin-top: 40px;
+      text-align: center;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+
+    .app-footer a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-weight: 500;
+      transition: color var(--transition-fast);
+    }
+
+    .app-footer a:hover {
+      color: var(--text-primary);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+
+    /* Responsive tinh chỉnh */
+    @media (max-width: 640px) {
+      .app-container {
+        padding: 24px;
+      }
+      .search-group {
+        flex-direction: column;
+      }
+      .btn-primary {
+        width: 100%;
+        padding: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="app-container">
+    <header class="app-header">
+      <h1 class="app-title">Từ điển nối từ</h1>
+      <p class="app-subtitle">Công cụ hỗ trợ tra cứu và gợi ý từ vựng tiếng Việt</p>
+    </header>
+    
+    <div class="search-group">
+      <input 
+        type="text" 
+        id="wordInput" 
+        class="search-input" 
+        placeholder="Nhập từ cần tra (VD: tỏ)" 
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button class="btn-primary" onclick="handleSearch()">Tra cứu</button>
+    </div>
+
+    <section id="resultsSection" class="results-section"></section>
+  </main>
+
+  <footer class="app-footer">
+    © 2025 Bản quyền thuộc về <strong>Admin Võ Sơn Hà</strong> <br>
+    <a href="https://www.facebook.com/vosonha15" target="_blank" rel="noopener noreferrer">Kết nối qua Facebook</a>
+  </footer>
+
+  <script>
+    // Tối ưu hóa biến toàn cục và DOM caching
+    let dictionary = [];
+    const inputEl = document.getElementById("wordInput");
+    const resultsEl = document.getElementById("resultsSection");
+
+    // Khởi tạo tải dữ liệu
+    async function loadDictionaries() {
+      try {
+        const [txt1, txt2] = await Promise.all([
+          fetch("words.txt").then(res => res.text()),
+          fetch("words_unique.txt").then(res => res.text())
+        ]);
+        
+        const words1 = txt1.split(/\r?\n/).map(t => t.trim().toLowerCase()).filter(Boolean);
+        const words2 = txt2.split(/\r?\n/).map(t => t.trim().toLowerCase()).filter(Boolean);
+        
+        // Dùng Set để lọc trùng, sau đó chuyển lại thành Array
+        dictionary = Array.from(new Set([...words1, ...words2]));
+        console.info(`[System] Initialized ${dictionary.length} unique words.`);
+      } catch (error) {
+        console.error("[System] Failed to load dictionaries:", error);
+      }
+    }
+
+    // Lắng nghe sự kiện Enter
+    inputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") handleSearch();
+    });
+
+    // Hàm xử lý tìm kiếm chính
+    function handleSearch() {
+      const query = inputEl.value.trim().toLowerCase();
+      
+      if (!query) {
+        resultsEl.innerHTML = "";
+        return;
+      }
+
+      // Lọc kết quả: Bắt đầu bằng chữ đó + dấu cách, hoặc trùng khớp hoàn toàn
+      const results = dictionary.filter(word => word.startsWith(`${query} `) || word === query);
+
+      // Render trạng thái lỗi (Không tìm thấy)
+      if (results.length === 0) {
+        resultsEl.innerHTML = `
+          <div class="alert-error">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+            Không tìm thấy cụm từ nào bắt đầu bằng "<b>${query}</b>".
+          </div>
+        `;
+        return;
+      }
+
+      // Logic phân loại (như phiên bản gốc)
+      const highlighted = results.filter(w => w.includes("khó"));
+      const regular = results.filter(w => !w.includes("khó"));
+      const displayItems = [...highlighted, ...regular].slice(0, 100);
+
+      // Dùng map và join để render DOM an toàn, sạch sẽ
+      const chipsHTML = displayItems.map(word => `<div class="word-chip">${word}</div>`).join("");
+
+      resultsEl.innerHTML = `
+        <div class="results-meta">
+          Kết quả cho "<b>${query}</b>"
+          <span class="results-count">${results.length}</span>
+        </div>
+        <div class="word-grid">
+          ${chipsHTML}
+        </div>
+      `;
+    }
+
+    // Khởi chạy
+    loadDictionaries();
+  </script>
+
+  <script>
+    document.addEventListener("contextmenu", e => e.preventDefault());
+    document.addEventListener("keydown", (e) => {
+      const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+      const cmdKey = isMac ? e.metaKey : e.ctrlKey;
+      
+      if (
+        (cmdKey && ["u", "s", "c", "a", "x", "p"].includes(e.key.toLowerCase())) ||
+        e.key === "F12" ||
+        (cmdKey && e.shiftKey && ["i", "j", "c"].includes(e.key.toLowerCase()))
+      ) {
+        e.preventDefault();
+        alert("Bạn không được phép thao tác này!");
+      }
+    });
+    document.addEventListener("selectstart", e => e.preventDefault());
+  </script>
+</body>
+</html>
